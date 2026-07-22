@@ -1,9 +1,11 @@
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_community.vectorstores import Chroma
-from langchain_community.embeddings import OllamaEmbeddings
-from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.llms import Ollama
 from langchain_community.document_loaders import TextLoader
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_community.embeddings import OllamaEmbeddings
+from langchain_community.vectorstores import Chroma
+from langchain_core.prompts import ChatPromptTemplate
+from langchain.chains.combine_documents import create_stuff_documents_chain
+from langchain.chains import create_retrieval_chain
 
 llm = Ollama(model="mistral")
 
@@ -35,3 +37,17 @@ prompt_template = ChatPromptTemplate.from_messages(
         ("user", "問題: {input}"),
     ]
 )
+
+document_chain = create_stuff_documents_chain(llm, prompt_template)
+retrieval_chain = create_retrieval_chain(retriever, document_chain)
+
+context = []
+input_text = input("您想問什麼問題？\n>>> ")
+
+while input_text.lower() != "bye":
+    response = retrieval_chain.invoke({"input": input_text, "context": context})
+    context = response["context"]
+
+    print(response["answer"])
+
+    input_text = input(">>> ")
