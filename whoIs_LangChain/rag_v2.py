@@ -1,3 +1,4 @@
+from langchain_core.prompts import ChatPromptTemplate
 from langchain_community.vectorstores import Chroma
 from langchain_community.embeddings import OllamaEmbeddings
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -23,4 +24,14 @@ vector_db = Chroma.from_documents(
     embedding=embeddings,
     persist_directory="db",
     collection_name="about",
+)
+
+retriever = vector_db.as_retriever(search_kwargs={"k": 3})
+
+system_prompt = "現在開始使用我提供的情境來回答，只能使用繁體中文，不要有簡體中文字。如果你不確定答案，就說不知道。情境如下:\n\n{context}"
+prompt_template = ChatPromptTemplate.from_messages(
+    [
+        ("system", system_prompt),
+        ("user", "問題: {input}"),
+    ]
 )
